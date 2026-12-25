@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="MusicDock logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a211c"/>
+      <stop offset="1" stop-color="#0b0e0c"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0c39a"/>
+      <stop offset="0.55" stop-color="#d89a63"/>
+      <stop offset="1" stop-color="#bf7f4b"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <g fill="url(#bar)">
+    <rect x="58" y="104" width="14" height="58" rx="7"/>
+    <rect x="90" y="78" width="14" height="108" rx="7"/>
+    <rect x="122" y="58" width="14" height="148" rx="7"/>
+    <rect x="154" y="90" width="14" height="92" rx="7"/>
+    <rect x="186" y="72" width="14" height="124" rx="7"/>
+  </g>
+  <circle cx="198" cy="64" r="6" fill="#93baa4"/>
+</svg>

@@ -1,0 +1,59 @@
+plugins {
+    id("com.android.application")
+    id("com.chaquo.python")
+}
+
+android {
+    namespace = "com.ruic.musicdock"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "com.ruic.musicdock"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 124
+        versionName = "1.2.4"
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        buildPython("/usr/local/opt/python@3.11/bin/python3.11")
+        pip {
+            // 安卓上没有 pydantic 2 的原生库，改用支持 pydantic 1 的 FastAPI。
+            install("fastapi==0.99.1")
+            install("pydantic==1.10.18")
+            install("uvicorn==0.23.2")
+            install("httpx==0.28.1")
+            install("mutagen==1.47.0")
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            srcDir("src/main/python")
+        }
+    }
+}
+
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    constraints {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22")
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22")
+    }
+}

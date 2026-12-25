@@ -1,0 +1,69 @@
+import base64
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from musicdock.api import create_app
+from musicdock.update import is_newer, parse_version, package_for
+
+
+def test_version_compare():
+    assert parse_version("v1.2.4") == (1, 2, 4)
+    assert is_newer("1.2.4", "1.2.3")
+    assert is_newer("1.2.10", "1.2.9")
+    assert not is_newer("1.2.3", "1.2.3")
+    assert not is_newer("1.2.3", "1.2.4")
+
+
+def test_package_for_platforms():
+    manifest = {
+        "macos_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/mac.zip",
+        "android_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/app.apk",
+        "macos_sha256": "abc",
+        "android_sha256": "def",
+    }
+    mac = package_for(manifest, "macos")
+    phone = package_for(manifest, "android")
+    assert mac["url"].endswith("mac.zip")
+    assert phone["url"].endswith("app.apk")
+    assert mac["sha256"] == "abc"
+
+
+def test_update_check_reports_newer(monkeypatch):
+    monkeypatch.setattr(
+        "musicdock.api.check_update",
+        lambda: {
+            "current": "1.2.3",
+            "latest": "1.2.4",
+            "newer": True,
+            "notes": "自动更新",
+            "platform": "macos",
+            "url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/mac.zip",
+            "can_install": True,
+        },
+    )
+    app = create_app()
+    with TestClient(app) as client:
+        payload = client.get("/api/update").json()
+    assert payload["newer"] is True
+    assert payload["latest"] == "1.2.4"
+
+
+def test_decode_gitee_contents():
+    from musicdock.update import _decode_contents
+
+    body = {"version": "1.2.4", "notes": "ok"}
+    encoded = base64.b64encode(json.dumps(body).encode("utf-8")).decode("ascii")
+    assert _decode_contents({"encoding": "base64", "content": encoded})["version"] == "1.2.4"
+
+
+def test_rejects_foreign_download(tmp_path: Path):
+    from musicdock.update import UpdateError, download_package
+
+    try:
+        download_package("https://example.com/app.zip", tmp_path / "app.zip")
+    except UpdateError as exc:
+        assert "Gitee" in str(exc)
+    else:
+        raise AssertionError("should reject foreign url")

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">音乐坞</string>
+    <string name="starting">正在启动音乐坞…</string>
+    <string name="start_failed">音乐坞启动失败</string>
+    <string name="retry">再试一次</string>
+</resources>

@@ -1,0 +1,8 @@
+{
+  "version": "1.2.4",
+  "notes": "打开后会检查 Gitee 上的新版本。有新版本时自动下载；Mac 会替换并重新打开，安卓会请你确认安装。",
+  "macos_url": "",
+  "macos_sha256": "",
+  "android_url": "",
+  "android_sha256": ""
+}
