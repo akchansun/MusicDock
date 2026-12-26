@@ -11,7 +11,7 @@
 
 ![音乐坞首页](docs/screenshots/home.png)
 
-公开下载：[Gitee 音乐坞](https://gitee.com/akcg/MusicDock)。Mac 请下载对应芯片的安装包，按步骤安装；安装时输入密码，打开所需的认证会在安装时完成。安卓下载后需要在系统提示里确认安装。打开后会检查新版本，有更新会自动下载。
+公开下载：[Gitee 音乐坞](https://gitee.com/akcg/MusicDock)、[GitHub 音乐坞](https://github.com/akchansun/MusicDock)。Mac 请下载对应芯片的安装包，按步骤安装；安装时输入密码，打开所需的认证会在安装时完成。安卓下载后需要在系统提示里确认安装。打开后会检查新版本，有更新会自动下载。
 
 音乐坞是一个本地优先的音乐工作台，macOS、Windows、Linux 都能跑。Windows 另有 **Python + FastAPI + WebView2** 桌面版：后端在本机启动，界面嵌入独立桌面窗口，不会额外打开系统浏览器；数据、曲库和设置保存在本地 SQLite。没有账号体系、云端同步或自建服务器。底层 Web 界面也可以通过浏览器访问，便于开发和调试。
 
