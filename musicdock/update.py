@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import os
+import platform
 import shutil
 import signal
 import subprocess
@@ -67,6 +68,13 @@ def current_platform() -> str:
     return "other"
 
 
+def current_macos_arch() -> str:
+    machine = platform.machine().lower()
+    if machine in {"arm64", "aarch64"}:
+        return "arm64"
+    return "x86_64"
+
+
 def _client() -> httpx.Client:
     return httpx.Client(
         timeout=httpx.Timeout(30.0, connect=8.0),
@@ -96,21 +104,33 @@ def _manifest_from_release(payload: dict[str, Any]) -> dict[str, Any]:
     tag = str(payload.get("tag_name") or "").lstrip("vV")
     assets = payload.get("assets") or []
     macos_url = ""
+    macos_arm64_url = ""
+    macos_x86_64_url = ""
     android_url = ""
     for item in assets:
         name = str(item.get("name") or "")
         url = str(item.get("browser_download_url") or "")
         lower = name.lower()
-        if lower.endswith(".zip") and "macos" in lower:
+        if lower.endswith(".zip") and "macos" in lower and "arm64" in lower:
+            macos_arm64_url = url
+        elif lower.endswith(".zip") and "macos" in lower and ("x86_64" in lower or "intel" in lower):
+            macos_x86_64_url = url
+        elif lower.endswith(".zip") and "macos" in lower:
             macos_url = url
         elif lower.endswith(".apk"):
             android_url = url
+    if not macos_url:
+        macos_url = macos_arm64_url or macos_x86_64_url
     return {
         "version": tag,
         "notes": str(payload.get("body") or ""),
         "macos_url": macos_url,
+        "macos_arm64_url": macos_arm64_url,
+        "macos_x86_64_url": macos_x86_64_url,
         "android_url": android_url,
         "macos_sha256": "",
+        "macos_arm64_sha256": "",
+        "macos_x86_64_sha256": "",
         "android_sha256": "",
     }
 
@@ -141,10 +161,16 @@ def package_for(manifest: dict[str, Any], platform: str | None = None) -> dict[s
             "name": "音乐坞.apk",
         }
     if kind == "macos":
+        arch = current_macos_arch()
+        url = str(manifest.get(f"macos_{arch}_url") or "")
+        sha256 = str(manifest.get(f"macos_{arch}_sha256") or "")
+        if not url and arch == "x86_64":
+            url = str(manifest.get("macos_url") or "")
+            sha256 = str(manifest.get("macos_sha256") or "")
         return {
-            "url": str(manifest.get("macos_url") or ""),
-            "sha256": str(manifest.get("macos_sha256") or ""),
-            "name": "音乐坞-macOS.zip",
+            "url": url,
+            "sha256": sha256,
+            "name": f"音乐坞-macOS-{arch}.zip",
         }
     return {"url": "", "sha256": "", "name": ""}
 
@@ -245,6 +271,7 @@ def _write_macos_helper(pid: int, source: Path, dest: Path) -> Path:
         "  if [[ -d \"$BAK\" ]]; then mv \"$BAK\" \"$DEST\"; fi\n"
         "  exit 1\n"
         "fi\n"
+        "find \"$DEST\" \\( -name '._*' -o -name '.DS_Store' \\) -delete >/dev/null 2>&1 || true\n"
         "xattr -dr com.apple.quarantine \"$DEST\" >/dev/null 2>&1 || true\n"
         "codesign --force --deep --sign - \"$DEST\" >/dev/null 2>&1 || true\n"
         "rm -rf \"$BAK\"\n"
@@ -277,10 +304,20 @@ def apply_macos_update(zip_path: Path) -> dict[str, Any]:
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
     try:
-        with zipfile.ZipFile(zip_path) as archive:
-            archive.extractall(stage)
-    except zipfile.BadZipFile as exc:
-        raise UpdateError("Mac 安装包损坏，没法更新") from exc
+        subprocess.run(
+            ["ditto", "-x", "-k", str(zip_path), str(stage)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        try:
+            with zipfile.ZipFile(zip_path) as archive:
+                archive.extractall(stage)
+        except zipfile.BadZipFile as exc:
+            raise UpdateError("Mac 安装包损坏，没法更新") from exc
+    for leftover in stage.rglob("._*"):
+        leftover.unlink(missing_ok=True)
     new_app = _find_app(stage)
     helper = _write_macos_helper(os.getpid(), new_app, bundle)
     subprocess.Popen(

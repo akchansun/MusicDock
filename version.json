@@ -1,8 +1,12 @@
 {
-  "version": "1.2.4",
-  "notes": "打开后会检查 Gitee 上的新版本。有新版本时自动下载；Mac 会替换并重新打开，安卓会请你确认安装。",
-  "macos_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/MusicDock-1.2.4-macOS-x86_64.zip",
-  "macos_sha256": "8cce7521627064315f8c4a46810af7c84003c38123c1c41aec5f128686ce0db9",
-  "android_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/MusicDock-1.2.4.apk",
-  "android_sha256": "92abd3b6fa57d6aa5575053bbadf9e7b141b9afc611813567d03e2922128051e"
+  "version": "1.2.5",
+  "notes": "Mac 改为安装包，按步骤安装。安装时输入密码，并完成打开所需的认证。Intel 和 M 芯片请下载对应安装包。",
+  "macos_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-x86_64.zip",
+  "macos_sha256": "fc743faf72b21590a87028cea41e39f263882bd2469909d9eb63b47c208b39c9",
+  "macos_x86_64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-x86_64.zip",
+  "macos_x86_64_sha256": "fc743faf72b21590a87028cea41e39f263882bd2469909d9eb63b47c208b39c9",
+  "macos_arm64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-arm64.zip",
+  "macos_arm64_sha256": "79e9cd71fe6852d5d5a80530fcd18230dd6efebcdd2e21c5ec707d7a1b42c382",
+  "android_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5.apk",
+  "android_sha256": "579660c3007798a8605eea44250b05cb155a76a82d912f904d02771d95c2a8e5"
 }

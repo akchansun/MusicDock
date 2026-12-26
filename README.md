@@ -11,7 +11,7 @@
 
 ![音乐坞首页](docs/screenshots/home.png)
 
-公开下载：[Gitee 音乐坞](https://gitee.com/akcg/MusicDock)。Mac 和安卓打开后会检查新版本，有更新会自动下载。Mac 会替换当前程序并重新打开；安卓下载后需要在系统提示里确认安装。
+公开下载：[Gitee 音乐坞](https://gitee.com/akcg/MusicDock)。Mac 请下载对应芯片的安装包，按步骤安装；安装时输入密码，打开所需的认证会在安装时完成。安卓下载后需要在系统提示里确认安装。打开后会检查新版本，有更新会自动下载。
 
 音乐坞是一个本地优先的音乐工作台，macOS、Windows、Linux 都能跑。Windows 另有 **Python + FastAPI + WebView2** 桌面版：后端在本机启动，界面嵌入独立桌面窗口，不会额外打开系统浏览器；数据、曲库和设置保存在本地 SQLite。没有账号体系、云端同步或自建服务器。底层 Web 界面也可以通过浏览器访问，便于开发和调试。
 
@@ -97,12 +97,12 @@ Windows 桌面发行包由 PyInstaller 打包，并使用 WebView2 Runtime 渲�
 | --- | --- | --- |
 | Windows 安装版 | `MusicDock-Setup-*.exe` | 安装到当前用户目录，提供开始菜单/桌面快捷方式 |
 | Windows 绿色版 | `MusicDock-*-portable-win64.zip` | 解压后运行，不需要安装 |
-| macOS（Apple Silicon） | `MusicDock-*-macOS-arm64.dmg` | 打开后把 `MusicDock` 拖进 `Applications` |
-| macOS 绿色版 | `MusicDock-*-macOS-arm64.zip` | 解压后双击 `MusicDock.app` |
+| macOS（M 芯片） | `MusicDock-*-macOS-arm64.pkg` | 打开安装包，按步骤安装到“应用程序” |
+| macOS（Intel） | `MusicDock-*-macOS-x86_64.pkg` | 打开安装包，按步骤安装到“应用程序” |
 
 桌面版依赖 Microsoft Edge WebView2 Runtime。Windows 10/11 通常已具备该运行时；若启动时提示缺失，请安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
-macOS 版没有做 Apple 公证：首次打开会被 Gatekeeper 拦下，右键点 `MusicDock` → 打开即可；也可以在终端执行 `xattr -dr com.apple.quarantine /Applications/MusicDock.app`。
+macOS 请使用安装包。安装时系统会要求输入密码，安装程序会完成打开认证。如果安装包本身被系统拦住，右键点安装包 → 打开。不要再解压压缩包后手动拖进“应用程序”。
 
 自行构建：Windows 见 [docs/WINDOWS.md](docs/WINDOWS.md)；macOS 跑 `./packaging/build_macos.sh`（需要命令行工具里的 `codesign` / `hdiutil`），细节见 [docs/MACOS.md](docs/MACOS.md)。
 

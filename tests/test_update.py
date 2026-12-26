@@ -16,18 +16,27 @@ def test_version_compare():
     assert not is_newer("1.2.3", "1.2.4")
 
 
-def test_package_for_platforms():
+def test_package_for_platforms(monkeypatch):
     manifest = {
         "macos_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/mac.zip",
+        "macos_arm64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-arm64.zip",
+        "macos_x86_64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-x86_64.zip",
         "android_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/app.apk",
         "macos_sha256": "abc",
+        "macos_arm64_sha256": "arm",
+        "macos_x86_64_sha256": "intel",
         "android_sha256": "def",
     }
+    monkeypatch.setattr("musicdock.update.current_macos_arch", lambda: "arm64")
     mac = package_for(manifest, "macos")
     phone = package_for(manifest, "android")
-    assert mac["url"].endswith("mac.zip")
+    assert mac["url"].endswith("arm64.zip")
+    assert mac["sha256"] == "arm"
     assert phone["url"].endswith("app.apk")
-    assert mac["sha256"] == "abc"
+    monkeypatch.setattr("musicdock.update.current_macos_arch", lambda: "x86_64")
+    intel = package_for(manifest, "macos")
+    assert intel["url"].endswith("x86_64.zip")
+    assert intel["sha256"] == "intel"
 
 
 def test_update_check_reports_newer(monkeypatch):

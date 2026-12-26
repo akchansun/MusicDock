@@ -1,0 +1,79 @@
+#!/bin/zsh
+set -euo pipefail
+
+TARGET_APP="/Applications/音乐坞.app"
+INSTALL_DIR="${2:-/Applications}"
+DEST_ROOT="${3:-/}"
+
+bundle_id() {
+  defaults read "$1/Contents/Info.plist" CFBundleIdentifier 2>/dev/null || true
+}
+
+find_installed_app() {
+  local candidate
+  for candidate in \
+    "$TARGET_APP" \
+    "${INSTALL_DIR%/}/音乐坞.app" \
+    "${DEST_ROOT%/}/Applications/音乐坞.app"
+  do
+    if [[ -d "$candidate" && "$(bundle_id "$candidate")" == "com.ruic.musicdock" ]]; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+
+  # 系统如果把程序挪到旧位置，再按程序标识找回来。
+  local found=""
+  local search_root
+  setopt nullglob
+  for search_root in /Applications "$HOME/Applications" /Users/*/Applications; do
+    [[ -d "$search_root" ]] || continue
+    for candidate in "$search_root"/*.app; do
+      [[ -d "$candidate" ]] || continue
+      if [[ "$(bundle_id "$candidate")" == "com.ruic.musicdock" ]]; then
+        found="$candidate"
+        break 2
+      fi
+    done
+  done
+  if [[ -n "$found" ]]; then
+    echo "$found"
+    return 0
+  fi
+  return 1
+}
+
+APP="$(find_installed_app || true)"
+if [[ -z "$APP" || ! -d "$APP" ]]; then
+  echo "没有找到已安装的音乐坞。" >&2
+  exit 1
+fi
+
+if [[ "$APP" != "$TARGET_APP" ]]; then
+  rm -rf "$TARGET_APP"
+  ditto "$APP" "$TARGET_APP"
+  # 只删安装器挪过去的那份，避免留下两个同名程序。
+  case "$APP" in
+    /Applications/*.app|/Users/*/Applications/*.app)
+      rm -rf "$APP"
+      ;;
+  esac
+  APP="$TARGET_APP"
+fi
+
+# 清理解压或拷贝时留下的隐藏文件，否则系统会提示“已损坏”。
+find "$APP" \( -name '._*' -o -name '.DS_Store' \) -delete
+
+# 安装时完成打开所需的认证：去掉下载隔离标记，并重新签名。
+xattr -cr "$APP" >/dev/null 2>&1 || true
+codesign --force --deep --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+
+# 安装完成后直接打开。
+CONSOLE_USER="$(stat -f %Su /dev/console)"
+if [[ -n "$CONSOLE_USER" && "$CONSOLE_USER" != "root" ]]; then
+  sudo -u "$CONSOLE_USER" open "$APP" >/dev/null 2>&1 || true
+else
+  open "$APP" >/dev/null 2>&1 || true
+fi
+exit 0

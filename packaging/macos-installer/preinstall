@@ -1,0 +1,21 @@
+#!/bin/zsh
+set -euo pipefail
+
+EXPECTED_ARCH="__MUSICDOCK_ARCH__"
+HOST_ARCH="$(uname -m)"
+
+if [[ "$HOST_ARCH" != "$EXPECTED_ARCH" ]]; then
+  if [[ "$EXPECTED_ARCH" == "arm64" ]]; then
+    MSG="这个安装包是给 M 芯片 Mac 用的。Intel Mac 请下载 Intel 安装包。"
+  else
+    MSG="这个安装包是给 Intel Mac 用的。M 芯片 Mac 请下载 M 芯片安装包。"
+  fi
+  osascript -e "display alert \"音乐坞\" message \"$MSG\" as critical" >/dev/null 2>&1 || true
+  echo "$MSG" >&2
+  exit 1
+fi
+
+# 安装前先退出正在运行的音乐坞，避免覆盖失败。
+osascript -e 'tell application "音乐坞" to quit' >/dev/null 2>&1 || true
+osascript -e 'tell application "MusicDock" to quit' >/dev/null 2>&1 || true
+exit 0
