@@ -15,8 +15,9 @@ jobs:
           python-version: "3.12"
       - name: Install packaging tools
         run: |
-          python -m pip install -U pip
-          python -m pip install -e ".[dev]" pyinstaller "pywebview>=5.4,<7"
+          python -m venv .venv
+          .venv/bin/pip install -U pip
+          .venv/bin/pip install -e ".[dev]" pyinstaller "pywebview>=5.4,<7"
       - name: Build M-chip app and packages
         run: |
           set -euo pipefail
