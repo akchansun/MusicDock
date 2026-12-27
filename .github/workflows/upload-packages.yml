@@ -1,0 +1,46 @@
+name: upload-packages
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download finished packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pkgs
+          gh api repos/${{ github.repository }}/actions/artifacts/17973562104/zip > /tmp/mac-arm64.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/17973531168/zip > /tmp/linux-x86_64.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/17973870230/zip > /tmp/linux-arm64.zip
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          mapping = {
+              "/tmp/mac-arm64.zip": ["MusicDock-1.2.7-macOS-arm64.pkg", "MusicDock-1.2.7-macOS-arm64.zip"],
+              "/tmp/linux-x86_64.zip": ["MusicDock-1.2.7-linux-x86_64.deb"],
+              "/tmp/linux-arm64.zip": ["MusicDock-1.2.7-linux-arm64.deb"],
+          }
+          out = Path("/tmp/pkgs")
+          for archive, names in mapping.items():
+              with zipfile.ZipFile(archive) as zf:
+                  for name in names:
+                      zf.extract(name, out)
+                      print(name, (out / name).stat().st_size)
+          PY
+          ls -lh /tmp/pkgs
+      - name: Upload packages to the official site
+        env:
+          DEPLOY_KEY: ${{ secrets.MUSICDOCK_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 600 /dev/null /tmp/deploy_key
+          printf '%s\n' "$DEPLOY_KEY" > /tmp/deploy_key
+          mkdir -p ~/.ssh
+          ssh-keyscan -H 106.13.236.120 >> ~/.ssh/known_hosts
+          scp -i /tmp/deploy_key -o IdentitiesOnly=yes /tmp/pkgs/* root@106.13.236.120:/tmp/md127/
+          ssh -i /tmp/deploy_key -o IdentitiesOnly=yes root@106.13.236.120 'ls -lh /tmp/md127'
+          rm -f /tmp/deploy_key
