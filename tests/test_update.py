@@ -92,6 +92,20 @@ def test_allows_official_site_download():
     assert not _allowed_url("https://example.com/app.zip")
 
 
+def test_macos_helper_keeps_chinese_app_path(tmp_path: Path, monkeypatch):
+    from musicdock.update import _write_macos_helper
+
+    monkeypatch.setattr("musicdock.update.update_dir", lambda: tmp_path)
+    source = tmp_path / "macos-stage" / "音乐坞.app"
+    dest = Path("/Applications/音乐坞.app")
+    helper = _write_macos_helper(123, source, dest)
+    text = helper.read_text(encoding="utf-8")
+    assert "音乐坞.app" in text
+    assert "\\u97f3" not in text
+    assert str(source) in text
+    assert str(dest) in text
+
+
 def test_rejects_foreign_download(tmp_path: Path):
     from musicdock.update import UpdateError, download_package
 

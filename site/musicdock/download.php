@@ -19,28 +19,28 @@ if ($platform === '' || $platform === 'mac') {
 }
 
 $map = [
-    'mac-intel' => 'MusicDock-1.2.6-macOS-x86_64.pkg',
-    'mac-x86' => 'MusicDock-1.2.6-macOS-x86_64.pkg',
-    'mac-arm' => 'MusicDock-1.2.6-macOS-arm64.pkg',
-    'mac-arm64' => 'MusicDock-1.2.6-macOS-arm64.pkg',
-    'windows' => 'MusicDock-1.2.6-Windows.exe',
-    'win' => 'MusicDock-1.2.6-Windows.exe',
-    'linux' => 'MusicDock-1.2.6-linux-x86_64.deb',
-    'linux-x86' => 'MusicDock-1.2.6-linux-x86_64.deb',
-    'linux-x86_64' => 'MusicDock-1.2.6-linux-x86_64.deb',
-    'linux-arm' => 'MusicDock-1.2.6-linux-arm64.deb',
-    'linux-arm64' => 'MusicDock-1.2.6-linux-arm64.deb',
-    'android' => 'MusicDock-1.2.6.apk',
-    'harmony' => 'MusicDock-1.2.6.apk',
+    'mac-intel' => 'MusicDock-1.2.7-macOS-x86_64.pkg',
+    'mac-x86' => 'MusicDock-1.2.7-macOS-x86_64.pkg',
+    'mac-arm' => 'MusicDock-1.2.7-macOS-arm64.pkg',
+    'mac-arm64' => 'MusicDock-1.2.7-macOS-arm64.pkg',
+    'windows' => 'MusicDock-1.2.7-Windows.exe',
+    'win' => 'MusicDock-1.2.7-Windows.exe',
+    'linux' => 'MusicDock-1.2.7-linux-x86_64.deb',
+    'linux-x86' => 'MusicDock-1.2.7-linux-x86_64.deb',
+    'linux-x86_64' => 'MusicDock-1.2.7-linux-x86_64.deb',
+    'linux-arm' => 'MusicDock-1.2.7-linux-arm64.deb',
+    'linux-arm64' => 'MusicDock-1.2.7-linux-arm64.deb',
+    'android' => 'MusicDock-1.2.7.apk',
+    'harmony' => 'MusicDock-1.2.7.apk',
 ];
 
 $downloadNames = [
-    'MusicDock-1.2.6-macOS-x86_64.pkg' => '音乐坞-1.2.6-Intel.pkg',
-    'MusicDock-1.2.6-macOS-arm64.pkg' => '音乐坞-1.2.6-M芯片.pkg',
-    'MusicDock-1.2.6-Windows.exe' => '音乐坞-1.2.6-Windows.exe',
-    'MusicDock-1.2.6-linux-x86_64.deb' => '音乐坞-1.2.6-Linux-x86_64.deb',
-    'MusicDock-1.2.6-linux-arm64.deb' => '音乐坞-1.2.6-Linux-ARM.deb',
-    'MusicDock-1.2.6.apk' => '音乐坞-1.2.6.apk',
+    'MusicDock-1.2.7-macOS-x86_64.pkg' => '音乐坞-1.2.7-Intel.pkg',
+    'MusicDock-1.2.7-macOS-arm64.pkg' => '音乐坞-1.2.7-M芯片.pkg',
+    'MusicDock-1.2.7-Windows.exe' => '音乐坞-1.2.7-Windows.exe',
+    'MusicDock-1.2.7-linux-x86_64.deb' => '音乐坞-1.2.7-Linux-x86_64.deb',
+    'MusicDock-1.2.7-linux-arm64.deb' => '音乐坞-1.2.7-Linux-ARM.deb',
+    'MusicDock-1.2.7.apk' => '音乐坞-1.2.7.apk',
 ];
 
 if (!isset($map[$platform])) {
