@@ -13,11 +13,14 @@
         var dark = pref === "dark" || (pref !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
         document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        if (location.pathname === "/m" || location.pathname.indexOf("/m/") === 0) {
+          document.documentElement.dataset.publicWeb = "1";
+        }
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/styles.css">
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/styles.css?v=20261227-126">
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <canvas id="ambient" aria-hidden="true"></canvas>
@@ -53,6 +56,7 @@
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.2S5.2 15 5.2 10.1A3.6 3.6 0 0 1 12 7.8a3.6 3.6 0 0 1 6.8 2.3C18.8 15 12 19.2 12 19.2z"/></symbol>
   </svg>
 
   <div class="app">
@@ -69,16 +73,23 @@
 
       <nav class="tabs" aria-label="主导航">
         <button class="tab is-active" data-view="search" type="button">搜索</button>
-        <button class="tab" data-view="library" type="button">曲库</button>
+        <button class="tab download-only" data-view="library" type="button">曲库</button>
+        <button class="tab" data-view="favorites" type="button">收藏</button>
+        <button class="tab" data-view="playlists" type="button">歌单</button>
         <button class="tab" data-view="settings" type="button">设置</button>
       </nav>
 
       <div class="top-actions">
-        <button class="icon-btn queue-btn" id="queueBtn" type="button" aria-label="下载队列">
+        <a class="auth-btn site-link public-only" href="https://www.ak129.cn/musicdock/download.php" hidden>下载电脑版</a>
+        <a class="auth-btn site-link public-only" href="https://www.ak129.cn/fm/" hidden>喜相逢FM</a>
+        <a class="auth-btn" id="authBtn" href="https://cp.ak129.cn/wx/login-guide?return=https%3A%2F%2Fwww.ak129.cn%2Fm%2F">登录</a>
+        <span class="auth-name" id="authName" hidden></span>
+        <a class="auth-btn" id="authLogout" href="https://cp.ak129.cn/sso/logout" hidden>退出</a>
+        <button class="icon-btn queue-btn download-only" id="queueBtn" type="button" aria-label="下载队列">
           <svg><use href="#i-queue"/></svg>
           <span class="queue-count" id="queueCount" hidden>0</span>
         </button>
-        <button class="icon-btn" id="folderBtn" type="button" aria-label="打开下载目录" title="打开下载目录">
+        <button class="icon-btn download-only" id="folderBtn" type="button" aria-label="打开下载目录" title="打开下载目录">
           <svg><use href="#i-folder"/></svg>
         </button>
       </div>
@@ -89,7 +100,8 @@
         <div class="hero">
           <div class="hero-copy">
             <h1 id="searchTitle">把想听的，<br>留在本地。</h1>
-            <p>多音源同时搜索，无损优先，无需登录。下完自动写标签、配歌词、归档。</p>
+            <p id="searchLead">多音源同时搜索，无损优先，无需登录。下完自动写标签、配歌词、归档。可在设置里打开边听边下载。</p>
+            <p class="web-note public-only" id="webListenNote" hidden>网页版可以试听、收藏和自建歌单。边听边下载只在电脑版和安卓版提供，请到官网下载安装后再打开这个开关。</p>
           </div>
           <aside class="source-board" aria-label="音源状态">
             <div class="board-head">
@@ -107,7 +119,7 @@
             <kbd>/</kbd>
           </div>
           <div class="search-controls">
-            <label class="select-wrap">
+            <label class="select-wrap download-only">
               <span class="sr-only">下载格式</span>
               <select id="formatFilter" aria-label="下载格式">
                 <option value="all">全部格式</option>
@@ -116,7 +128,7 @@
                 <option value="128k">只要 128K</option>
               </select>
             </label>
-            <label class="select-wrap">
+            <label class="select-wrap download-only">
               <span class="sr-only">下载音质</span>
               <select id="qualitySelect">
                 <option value="lossless">无损优先</option>
@@ -152,7 +164,7 @@
           <header class="home-charts-head">
             <div>
               <h2>热榜</h2>
-              <p class="page-sub">打开就能看各平台公开榜单，点开后勾选批量下载</p>
+              <p class="page-sub" id="homeChartsLead">打开就能看各平台公开榜单，点开后勾选批量下载</p>
             </div>
           </header>
           <p class="fine" id="homeChartsStatus">正在加载热榜…</p>
@@ -198,11 +210,35 @@
         <div class="library-list" id="libraryList"></div>
       </section>
 
+      <section class="view" id="view-favorites" aria-labelledby="favoritesTitle" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="favoritesTitle">收藏</h1>
+            <p id="favoritesStats" class="page-sub">登录后，收藏会跟着喜相逢账号保存。</p>
+          </div>
+        </header>
+        <div class="favorites-list" id="favoritesList"></div>
+      </section>
+
+      <section class="view" id="view-playlists" aria-labelledby="playlistsTitle" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="playlistsTitle">歌单</h1>
+            <p id="playlistsStats" class="page-sub">自己建歌单，把想听的歌放进去。</p>
+          </div>
+          <div class="page-actions" id="playlistsActions">
+            <button class="btn btn-ghost" id="playlistBackBtn" type="button" hidden>返回歌单</button>
+            <button class="btn btn-primary" id="createPlaylistBtn" type="button">新建歌单</button>
+          </div>
+        </header>
+        <div class="mine-playlists" id="minePlaylists"></div>
+      </section>
+
       <section class="view" id="view-settings" aria-labelledby="settingsTitle" hidden>
         <header class="page-head">
           <div>
             <h1 id="settingsTitle">设置</h1>
-            <p class="page-sub">外观、下载位置、命名格式、并发数、更新与无损通道。</p>
+            <p class="page-sub" id="settingsLead">外观、下载位置、命名格式、并发数、边听边下载、账号同步、更新与无损通道。</p>
           </div>
         </header>
         <div class="settings-grid">
@@ -217,8 +253,17 @@
               </div>
               <small>选好后立即生效。跟随系统时，会随这台设备的浅色或深色外观一起切换。</small>
             </fieldset>
-            <h2>下载</h2>
-            <label class="field">
+            <p class="web-note" id="syncSettingsNote">登录喜相逢账号后，收藏和歌单会在网页、电脑和手机之间同步。没登录时，歌单只保存在这台设备上。</p>
+            <p class="web-note public-only" id="webSettingsNote" hidden>网页版不能下载歌曲。边听边下载请使用电脑版或安卓版音乐坞，安装后在设置里打开开关。</p>
+            <h2 class="download-only">下载</h2>
+            <label class="switch-field download-only">
+              <span>
+                <strong>边听边下载</strong>
+                <small>打开后，试听搜索结果或歌单里的歌时，会同时把这首歌下载到本地。曲库里已有的歌不会重复下载。默认关闭。</small>
+              </span>
+              <input type="checkbox" id="listenDownload" class="switch">
+            </label>
+            <label class="field download-only">
               <span>保存目录</span>
               <div class="inline-field">
                 <input id="saveDir" type="text" autocomplete="off" spellcheck="false">
@@ -227,7 +272,7 @@
               </div>
               <small id="saveDirHint">可点「选择文件夹」，也可手填路径。新下载会放到这里；已有记录不受影响。</small>
             </label>
-            <label class="field">
+            <label class="field download-only">
               <span>文件命名</span>
               <select id="filenameFormat">
                 <option value="artist_title">歌手名 - 歌曲名</option>
@@ -235,7 +280,7 @@
               </select>
               <small>只影响之后新下载的文件名，不会改已有文件。</small>
             </label>
-            <label class="field">
+            <label class="field download-only">
               <span>同时下载</span>
               <select id="concurrency">
                 <option value="1">1 首</option>
@@ -245,7 +290,7 @@
               </select>
               <small>修改后需要重启服务生效。</small>
             </label>
-            <label class="field">
+            <label class="field download-only">
               <span>默认音质</span>
               <select id="defaultQuality">
                 <option value="lossless">无损优先</option>
@@ -253,20 +298,21 @@
                 <option value="standard">标准音质</option>
               </select>
             </label>
-            <label class="switch-field">
+            <label class="switch-field download-only">
               <span>
                 <strong>公开无损镜像</strong>
                 <small>通过公开聚合接口获取网易云 FLAC；关闭后只走官方公开接口（最高 320K）。</small>
               </span>
               <input type="checkbox" id="mirrorToggle" class="switch">
             </label>
-            <h2>更新</h2>
-            <div class="update-box">
+            <h2 class="download-only">更新</h2>
+            <div class="update-box download-only">
               <p id="updateStatus">打开后会检查新版本。有新版本时会自动下载并更新。</p>
               <button class="btn btn-ghost" id="checkUpdateBtn" type="button">检查更新</button>
+              <button class="btn btn-ghost" id="openSiteBtn" type="button">打开官网</button>
             </div>
             <div class="form-actions">
-              <button class="btn btn-primary" type="submit">保存设置</button>
+              <button class="btn btn-primary download-only" type="submit">保存设置</button>
               <span class="mono" id="versionText"></span>
             </div>
           </form>
@@ -276,6 +322,13 @@
             <p>只访问各平台公开可访问的接口，不登录、不携带账号 Cookie、不破解 DRM、不绕过付费墙。没有公开音源的曲目会明确失败。</p>
             <ul class="source-notes" id="sourceNotes"></ul>
             <p class="fine">本项目仅供个人学习与研究。音乐版权归各权利方所有，请支持正版。</p>
+            <nav class="settings-links public-only" aria-label="相关链接" hidden>
+              <h2>相关链接</h2>
+              <a href="https://www.ak129.cn/musicdock/download.php">下载电脑版</a>
+              <a href="https://www.ak129.cn/fm/">喜相逢FM</a>
+              <a href="https://www.ak129.cn/musicdock/">音乐坞官网</a>
+              <a href="https://www.ak129.cn/">喜相逢首页</a>
+            </nav>
           </aside>
         </div>
       </section>
@@ -283,7 +336,13 @@
 
     <footer class="footer">
       <span>MusicDock · 本地优先的音乐工作站</span>
-      <span class="fine">仅聚合公开接口，请支持正版音乐</span>
+      <nav class="footer-links public-only" aria-label="相关链接" hidden>
+        <a href="https://www.ak129.cn/musicdock/download.php">下载电脑版</a>
+        <a href="https://www.ak129.cn/fm/">喜相逢FM</a>
+        <a href="https://www.ak129.cn/musicdock/">官网</a>
+        <a href="https://www.ak129.cn/">喜相逢首页</a>
+      </nav>
+      <span class="fine download-only">仅聚合公开接口，请支持正版音乐 · <button class="linkish" id="footerSiteBtn" type="button">官网</button></span>
     </footer>
   </div>
 
@@ -415,7 +474,9 @@
 
   <nav class="phone-tabs" aria-label="手机导航">
     <button class="phone-tab is-active" data-view="search" type="button">搜索</button>
-    <button class="phone-tab" data-view="library" type="button">曲库</button>
+    <button class="phone-tab download-only" data-view="library" type="button">曲库</button>
+    <button class="phone-tab" data-view="favorites" type="button">收藏</button>
+    <button class="phone-tab" data-view="playlists" type="button">歌单</button>
     <button class="phone-tab" data-view="settings" type="button">设置</button>
   </nav>
 
@@ -426,6 +487,6 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <script src="/static/app.js" defer></script>
+  <script src="static/app.js?v=20261227-126" defer></script>
 </body>
 </html>

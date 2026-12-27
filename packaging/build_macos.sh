@@ -16,7 +16,7 @@ echo "==> PyInstaller 打包"
 cd "$ROOT"
 "$PY" -m PyInstaller --noconfirm --clean \
   --distpath "$ROOT/dist" --workpath "$ROOT/build/pyinstaller" \
-  "$ROOT/packaging/MusicDock.spec"
+  "$ROOT/packaging/MusicDock-macOS-App.spec"
 
 echo "==> ad-hoc 签名"
 codesign --force --deep --sign - "$APP"

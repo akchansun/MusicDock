@@ -105,13 +105,45 @@ def _reveal_windows(path: Path) -> bool:
         return False
 
 
-def _android_folder_error() -> None:
-    if os.getenv("MUSICDOCK_ANDROID") == "1":
+def _reveal_linux(path: Path) -> bool:
+    """尽量在文件管理器里选中文件；做不到时交给 xdg-open 打开所在目录。"""
+    uri = path.resolve().as_uri()
+    try:
+        result = subprocess.run(
+            [
+                "dbus-send",
+                "--session",
+                "--print-reply",
+                "--dest=org.freedesktop.FileManager1",
+                "/org/freedesktop/FileManager1",
+                "org.freedesktop.FileManager1.ShowItems",
+                f"array:string:{uri}",
+                "string:",
+            ],
+            check=False,
+            timeout=8,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return result.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def _mobile_folder_error() -> None:
+    mobile = (
+        os.getenv("MUSICDOCK_MOBILE") == "1"
+        or os.getenv("MUSICDOCK_ANDROID") == "1"
+        or os.getenv("MUSICDOCK_IOS") == "1"
+        or os.getenv("MUSICDOCK_HARMONY") == "1"
+        or sys.platform in {"ios", "android"}
+    )
+    if mobile:
         raise OSError("歌曲保存在手机的音乐坞目录里，这里不能打开电脑文件夹。")
 
 
 def reveal_path(path: Path) -> None:
-    _android_folder_error()
+    _mobile_folder_error()
     if sys.platform.startswith("win"):
         if _reveal_windows(path):
             return
@@ -120,14 +152,33 @@ def reveal_path(path: Path) -> None:
             raise OSError(f"当前系统不支持定位文件：{sys.platform}")
         subprocess.Popen(command)
         return
+    if sys.platform.startswith("linux") and _reveal_linux(path):
+        return
     command = reveal_command(path)
     if command is None:
         raise OSError(f"当前系统不支持定位文件：{sys.platform}")
     subprocess.Popen(command)
 
 
+OFFICIAL_SITE = "https://www.ak129.cn/musicdock/"
+
+
+def open_official_site() -> None:
+    """用系统浏览器打开音乐坞官网。"""
+    if sys.platform == "darwin":
+        subprocess.Popen(["open", OFFICIAL_SITE])
+        return
+    if sys.platform.startswith("win") and hasattr(os, "startfile"):
+        os.startfile(OFFICIAL_SITE)  # type: ignore[attr-defined]
+        return
+    if sys.platform.startswith("linux"):
+        subprocess.Popen(["xdg-open", OFFICIAL_SITE])
+        return
+    raise OSError(f"请在浏览器打开 {OFFICIAL_SITE}")
+
+
 def open_folder(path: Path) -> None:
-    _android_folder_error()
+    _mobile_folder_error()
     command = open_folder_command(path)
     if command is not None:
         subprocess.Popen(command)

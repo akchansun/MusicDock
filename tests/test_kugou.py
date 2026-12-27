@@ -11,9 +11,19 @@ from musicdock.sources.kugou import (
     COOLDOWN_MESSAGE,
     RATE_LIMIT_MESSAGE,
     KugouSource,
+    normalize_cover_url,
     play_cooling_down,
     reset_play_gate,
 )
+
+
+def test_cover_url_replaces_size_placeholder():
+    raw = "http://imge.kugou.com/stdmusic/{size}/20250221/20250221180749429614.jpg"
+    assert normalize_cover_url(raw) == (
+        "https://imge.kugou.com/stdmusic/240/20250221/20250221180749429614.jpg"
+    )
+    assert normalize_cover_url("") == ""
+    assert normalize_cover_url("not-a-url") == ""
 
 
 def _track() -> Track:
@@ -53,6 +63,30 @@ async def test_rate_limit_starts_cooldown_and_skips_next_request(monkeypatch):
     assert calls["count"] == 1
     assert RATE_LIMIT_MESSAGE.startswith("酷狗音乐")
     assert "稍后再试" in COOLDOWN_MESSAGE
+
+
+@pytest.mark.asyncio
+async def test_search_returns_usable_cover(monkeypatch):
+    async def fake_fetch(client, method, url, **kwargs):
+        payload = {
+            "data": {
+                "lists": [
+                    {
+                        "FileHash": "ABC",
+                        "SongName": "爱在西元前",
+                        "SingerName": "周杰伦",
+                        "AlbumName": "范特西",
+                        "Duration": 234,
+                        "Image": "http://imge.kugou.com/stdmusic/{size}/20250221/20250221180749429614.jpg",
+                    }
+                ]
+            }
+        }
+        return httpx.Response(200, text=__import__("json").dumps(payload), request=httpx.Request(method, url))
+
+    monkeypatch.setattr("musicdock.sources.kugou.fetch", fake_fetch)
+    tracks = await KugouSource().search(None, "爱在西元前", 1)
+    assert tracks[0].cover_url == "https://imge.kugou.com/stdmusic/240/20250221/20250221180749429614.jpg"
 
 
 @pytest.mark.asyncio

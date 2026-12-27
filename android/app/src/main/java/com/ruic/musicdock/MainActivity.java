@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -64,6 +65,9 @@ public class MainActivity extends AppCompatActivity {
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
         settings.setTextZoom(100);
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setAcceptThirdPartyCookies(web, true);
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true);
         }
@@ -182,9 +186,16 @@ public class MainActivity extends AppCompatActivity {
             web.evaluateJavascript(
                 "(function(){try{return window.musicdockHandleBack&&window.musicdockHandleBack()?1:0;}catch(e){return 0;}})()",
                 value -> {
-                    if (!"1".equals(value)) {
-                        MainActivity.super.onBackPressed();
+                    if ("1".equals(value)) {
+                        return;
                     }
+                    String current = web.getUrl();
+                    boolean localApp = current != null && current.startsWith("http://127.0.0.1:");
+                    if (!localApp && web.canGoBack()) {
+                        web.goBack();
+                        return;
+                    }
+                    MainActivity.super.onBackPressed();
                 }
             );
             return;

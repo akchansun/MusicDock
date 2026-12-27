@@ -22,10 +22,16 @@ def test_package_for_platforms(monkeypatch):
         "macos_arm64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-arm64.zip",
         "macos_x86_64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-macOS-x86_64.zip",
         "android_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.4/app.apk",
+        "windows_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-Windows.exe",
+        "linux_arm64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-linux-arm64.deb",
+        "linux_x86_64_url": "https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5-linux-x86_64.deb",
         "macos_sha256": "abc",
         "macos_arm64_sha256": "arm",
         "macos_x86_64_sha256": "intel",
+        "linux_arm64_sha256": "linuxarm",
+        "linux_x86_64_sha256": "linux64",
         "android_sha256": "def",
+        "windows_sha256": "win",
     }
     monkeypatch.setattr("musicdock.update.current_macos_arch", lambda: "arm64")
     mac = package_for(manifest, "macos")
@@ -37,6 +43,17 @@ def test_package_for_platforms(monkeypatch):
     intel = package_for(manifest, "macos")
     assert intel["url"].endswith("x86_64.zip")
     assert intel["sha256"] == "intel"
+    monkeypatch.setattr("musicdock.update.current_linux_arch", lambda: "arm64")
+    linux_arm = package_for(manifest, "linux")
+    assert linux_arm["url"].endswith("linux-arm64.deb")
+    assert linux_arm["sha256"] == "linuxarm"
+    monkeypatch.setattr("musicdock.update.current_linux_arch", lambda: "x86_64")
+    linux_intel = package_for(manifest, "linux")
+    assert linux_intel["url"].endswith("linux-x86_64.deb")
+    assert linux_intel["sha256"] == "linux64"
+    windows = package_for(manifest, "windows")
+    assert windows["url"].endswith("MusicDock-1.2.6-Windows.exe")
+    assert windows["sha256"] == "win"
 
 
 def test_update_check_reports_newer(monkeypatch):
@@ -67,12 +84,20 @@ def test_decode_gitee_contents():
     assert _decode_contents({"encoding": "base64", "content": encoded})["version"] == "1.2.4"
 
 
+def test_allows_official_site_download():
+    from musicdock.update import _allowed_url
+
+    assert _allowed_url("https://www.ak129.cn/musicdock/download/MusicDock-1.2.5.apk")
+    assert _allowed_url("https://gitee.com/akcg/MusicDock/releases/download/v1.2.5/MusicDock-1.2.5.apk")
+    assert not _allowed_url("https://example.com/app.zip")
+
+
 def test_rejects_foreign_download(tmp_path: Path):
     from musicdock.update import UpdateError, download_package
 
     try:
         download_package("https://example.com/app.zip", tmp_path / "app.zip")
     except UpdateError as exc:
-        assert "Gitee" in str(exc)
+        assert "发布地址" in str(exc)
     else:
         raise AssertionError("should reject foreign url")

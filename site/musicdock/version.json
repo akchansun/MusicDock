@@ -1,0 +1,19 @@
+{
+  "version": "1.2.6",
+  "site": "https://www.ak129.cn/musicdock/",
+  "notes": "多台设备可以同步收藏和自建歌单。酷狗封面可以正常显示。打开后会自动更新。",
+  "macos_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-macOS-x86_64.zip",
+  "macos_sha256": "",
+  "macos_x86_64_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-macOS-x86_64.zip",
+  "macos_x86_64_sha256": "",
+  "macos_arm64_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-macOS-arm64.zip",
+  "macos_arm64_sha256": "",
+  "windows_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-Windows.exe",
+  "windows_sha256": "",
+  "linux_x86_64_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-linux-x86_64.deb",
+  "linux_x86_64_sha256": "",
+  "linux_arm64_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6-linux-arm64.deb",
+  "linux_arm64_sha256": "",
+  "android_url": "https://www.ak129.cn/musicdock/download/MusicDock-1.2.6.apk",
+  "android_sha256": ""
+}

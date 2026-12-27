@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>音乐坞 · 本地音乐搜索与下载 · 喜相逢科技</title>
+  <meta name="description" content="音乐坞是本地音乐工作台。在自己的电脑或手机里搜索、下载和播放，不需要登录。支持 Mac、Windows、Linux、国产系统、安卓和鸿蒙 4。">
+  <link rel="canonical" href="https://www.ak129.cn/musicdock/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="喜相逢科技">
+  <meta property="og:title" content="音乐坞 · 本地音乐搜索与下载 · 喜相逢科技">
+  <meta property="og:description" content="本地音乐工作台。Mac、Windows、Linux、国产系统、安卓和鸿蒙 4 都能用。">
+  <meta property="og:url" content="https://www.ak129.cn/musicdock/">
+  <meta property="og:image" content="https://www.ak129.cn/musicdock/images/icon.png">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"音乐坞","alternateName":"MusicDock","applicationCategory":"MultimediaApplication","operatingSystem":"macOS, Windows, Linux, Android, HarmonyOS 4","softwareVersion":"1.2.6","url":"https://www.ak129.cn/musicdock/","downloadUrl":"https://www.ak129.cn/musicdock/download/","description":"本地优先的音乐搜索与下载工作台。只访问公开接口，不登录，不绕过付费。","offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"provider":{"@type":"Organization","name":"喜相逢科技","url":"https://www.ak129.cn/","telephone":"+86-177-7296-8885"}}
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #fff;
+      --text: #1a2332;
+      --muted: #5f6b7a;
+      --line: #e4e8ee;
+      --brand: #c62828;
+      --brand-dark: #a31f1f;
+      --brand-soft: #fff5f5;
+      --link: #1565c0;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(26, 35, 50, 0.04), 0 6px 16px rgba(26, 35, 50, 0.05);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .topbar { background: #1a2332; border-bottom: 3px solid var(--brand); color: #eef2f6; padding: 14px 20px; }
+    .topbar-inner { max-width: 960px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topbar a { color: #eef2f6; text-decoration: none; font-size: 0.9rem; }
+    .topbar a:hover { color: #fff; text-decoration: underline; }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; }
+    .topbar-logo { width: 32px; height: 32px; border-radius: 7px; display: block; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 56px; }
+    .hero, .card, .features, .steps {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .hero { padding: 28px 28px 24px; margin-bottom: 20px; }
+    .hero-head { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+    .hero-logo { width: 72px; height: 72px; border-radius: 16px; flex-shrink: 0; }
+    .tag { display: inline-block; font-size: 0.78rem; color: var(--brand-dark); background: var(--brand-soft); padding: 3px 10px; border-radius: 4px; font-weight: 600; margin-bottom: 8px; }
+    h1 { font-size: 1.75rem; margin-bottom: 4px; line-height: 1.35; }
+    .en-name { margin: 0 0 10px; font-size: 0.95rem; font-weight: 600; color: var(--muted); }
+    .lead { color: var(--muted); margin-bottom: 20px; max-width: 720px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; min-height: 40px; border-radius: 8px; font-size: 0.92rem; font-weight: 600; text-decoration: none; border: 1px solid transparent; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-dark); text-decoration: none; }
+    .btn-outline { background: #fff; color: var(--brand); border-color: #d0d5dc; }
+    .btn-outline:hover { border-color: var(--brand); background: var(--brand-soft); text-decoration: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { padding: 20px 18px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 8px; }
+    .card p, .card li { color: var(--muted); font-size: 0.92rem; }
+    .card ul { list-style: none; margin-top: 10px; }
+    .card li { padding: 4px 0 4px 1em; position: relative; }
+    .card li::before { content: "·"; position: absolute; left: 0; color: var(--brand); font-weight: 700; }
+    .features, .steps { padding: 22px 20px; margin-bottom: 20px; }
+    .features h2, .steps h2 { font-size: 1.15rem; margin-bottom: 14px; padding-left: 10px; border-left: 4px solid var(--brand); }
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .feat-item { padding: 12px 14px; background: #f8f9fb; border: 1px solid var(--line); border-radius: 8px; font-size: 0.9rem; }
+    .feat-item strong { display: block; margin-bottom: 4px; }
+    .feat-item span { color: var(--muted); font-size: 0.85rem; }
+    .steps { background: linear-gradient(135deg, #fff 0%, var(--brand-soft) 100%); border-color: #ffcdd2; }
+    .steps ol { margin-left: 1.2em; color: var(--muted); font-size: 0.92rem; }
+    .steps li { margin-bottom: 8px; }
+    .more { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    footer { text-align: center; color: #888; font-size: 0.85rem; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="https://www.ak129.cn/"><i class="fas fa-arrow-left"></i> 喜相逢科技</a>
+      <div class="topbar-brand">
+        <img src="/musicdock/images/icon.png" alt="" class="topbar-logo" width="32" height="32">
+        <span>音乐坞</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="hero">
+      <div class="hero-head">
+        <img src="/musicdock/images/icon.png" alt="音乐坞" class="hero-logo" width="72" height="72">
+        <div>
+          <span class="tag">免费 · 1.2.6 · 本地使用</span>
+          <h1>音乐坞</h1>
+          <p class="en-name">MusicDock</p>
+        </div>
+      </div>
+      <p class="lead">在自己的电脑或手机里搜索、下载和播放。不用注册，曲库保存在本机。只访问各平台公开可访问的内容，不登录，不绕过付费。没有公开音源的歌曲会直接提示失败。</p>
+      <div class="actions">
+        <a href="/m/" class="btn btn-primary">打开网页版</a>
+        <a href="/musicdock/download.php" class="btn btn-outline" id="smart-download"><i class="fas fa-download"></i> 免费下载</a>
+        <a href="/musicdock/download.php?platform=mac-intel" class="btn btn-outline">Mac Intel</a>
+        <a href="/musicdock/download.php?platform=mac-arm" class="btn btn-outline">Mac M 芯片</a>
+        <a href="/musicdock/download.php?platform=windows" class="btn btn-outline" id="win-download">Windows</a>
+        <a href="/musicdock/download.php?platform=linux" class="btn btn-outline">Linux / 国产系统</a>
+        <a href="/musicdock/download.php?platform=android" class="btn btn-outline">安卓 / 鸿蒙 4</a>
+        <a href="https://gitee.com/akcg/MusicDock" class="btn btn-outline" target="_blank" rel="noopener">Gitee</a>
+        <a href="tel:17772968885" class="btn btn-outline">电话咨询</a>
+      </div>
+    </section>
+
+    <div class="grid">
+      <article class="card">
+        <h2>电脑上用</h2>
+        <p>Mac、Windows、Linux，以及统信、麒麟、深度等国产系统，打开后是独立窗口。</p>
+        <ul>
+          <li>Mac 请按芯片下载对应安装包</li>
+          <li>Linux 和国产系统下载 deb 安装包</li>
+          <li>歌曲保存在这台电脑里</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>手机上用</h2>
+        <p>安卓和鸿蒙 4 安装同一个安卓包。打开后不用连着电脑。</p>
+        <ul>
+          <li>搜索、下载、播放都在手机里完成</li>
+          <li>鸿蒙 NEXT 和 iPhone 暂不提供安装包</li>
+          <li>歌曲保存在这台手机里</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h2>使用边界</h2>
+        <p>音乐坞只整理公开能拿到的音频，不代替正版音乐服务。</p>
+        <ul>
+          <li>不登录，不保存账号</li>
+          <li>付费歌曲不会改播广告</li>
+          <li>请支持正版音乐</li>
+        </ul>
+      </article>
+    </div>
+
+    <section class="features">
+      <h2>能做什么</h2>
+      <div class="feat-grid">
+        <div class="feat-item"><strong>多音源搜索</strong><span>公开音源一起搜，先返回的先显示</span></div>
+        <div class="feat-item"><strong>下载到本地</strong><span>完整文件才收入曲库，试听片段会丢掉</span></div>
+        <div class="feat-item"><strong>封面和歌词</strong><span>下载后自动整理文件名、封面和歌词</span></div>
+        <div class="feat-item"><strong>本地曲库</strong><span>按歌手和歌名查找、播放、删除</span></div>
+        <div class="feat-item"><strong>歌单导入</strong><span>可导入公开歌单，再批量下载</span></div>
+        <div class="feat-item"><strong>检查更新</strong><span>打开后会查看官网是否有新版本</span></div>
+      </div>
+    </section>
+
+    <section class="steps">
+      <h2>怎么用</h2>
+      <ol>
+        <li>按自己的设备下载安装包。Mac 分 Intel 和 M 芯片，Linux 和国产系统分两种芯片。</li>
+        <li>Mac 打开安装包，按步骤安装，并输入密码。安卓和鸿蒙 4 下载后，在系统提示里确认安装。</li>
+        <li>打开「音乐坞」，搜索歌曲，试听后下载到本地曲库。</li>
+        <li>没有公开音源、或者歌曲需要付费时，会直接说明原因，不会改播别的内容。</li>
+      </ol>
+    </section>
+
+    <p class="more">其他产品：<a href="/flip/">Flip 看图</a> · <a href="/huchuan/">互传</a> · <a href="/bell/">定时播音</a> · <a href="/#products">全部产品</a></p>
+    <footer>喜相逢科技 · <a href="https://www.ak129.cn/">www.ak129.cn</a> · 音乐版权归权利方所有，请支持正版</footer>
+  </div>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var platform = navigator.platform || "";
+      var smart = document.getElementById("smart-download");
+      if (!smart) return;
+      if (/Android|Harmony|OpenHarmony/i.test(ua)) {
+        smart.href = "/musicdock/download.php?platform=android";
+        smart.innerHTML = '<i class="fas fa-download"></i> 下载安卓版（推荐）';
+      } else if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) {
+        smart.href = "/musicdock/download.php?platform=mac";
+        smart.innerHTML = '<i class="fab fa-apple"></i> 下载 Mac 版（推荐）';
+      } else if (/Win/i.test(platform) || /Windows/i.test(ua)) {
+        smart.href = "/musicdock/download.php?platform=windows";
+        smart.innerHTML = '<i class="fab fa-windows"></i> 下载 Windows 版（推荐）';
+      } else if (/Linux/i.test(platform) || /Linux/i.test(ua)) {
+        smart.href = "/musicdock/download.php?platform=linux";
+        smart.innerHTML = '<i class="fab fa-linux"></i> 下载 Linux 版（推荐）';
+      }
+    })();
+  </script>
+</body>
+</html>

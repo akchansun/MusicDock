@@ -69,8 +69,22 @@ xattr -cr "$APP" >/dev/null 2>&1 || true
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
 
-# 安装完成后直接打开。
+# 安装包以管理员身份写入后，程序属于 root。启动台可能因此不收录。
+# 改回当前登录用户，并重新登记，启动台才会出现「音乐坞」。
 CONSOLE_USER="$(stat -f %Su /dev/console)"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+if [[ -n "$CONSOLE_USER" && "$CONSOLE_USER" != "root" ]]; then
+  CONSOLE_GROUP="$(id -gn "$CONSOLE_USER")"
+  chown -R "$CONSOLE_USER:$CONSOLE_GROUP" "$APP"
+  chmod -R u+rwX,go+rX "$APP"
+  sudo -u "$CONSOLE_USER" "$LSREGISTER" -f "$APP" >/dev/null 2>&1 || true
+  sudo -u "$CONSOLE_USER" touch "$APP" >/dev/null 2>&1 || true
+else
+  "$LSREGISTER" -f "$APP" >/dev/null 2>&1 || true
+  touch "$APP" >/dev/null 2>&1 || true
+fi
+
+# 安装完成后直接打开。
 if [[ -n "$CONSOLE_USER" && "$CONSOLE_USER" != "root" ]]; then
   sudo -u "$CONSOLE_USER" open "$APP" >/dev/null 2>&1 || true
 else

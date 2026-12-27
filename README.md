@@ -11,7 +11,7 @@
 
 ![音乐坞首页](docs/screenshots/home.png)
 
-公开下载：[Gitee 音乐坞](https://gitee.com/akcg/MusicDock)、[GitHub 音乐坞](https://github.com/akchansun/MusicDock)。Mac 请下载对应芯片的安装包，按步骤安装；安装时输入密码，打开所需的认证会在安装时完成。安卓下载后需要在系统提示里确认安装。打开后会检查新版本，有更新会自动下载。
+官网：[音乐坞](https://www.ak129.cn/musicdock/)。公开下载：[Gitee 音乐坞](https://gitee.com/akcg/MusicDock)、[GitHub 音乐坞](https://github.com/akchansun/MusicDock)。Mac 请下载对应芯片的安装包，按步骤安装；安装时输入密码，打开所需的认证会在安装时完成。安卓下载后需要在系统提示里确认安装。打开后会检查新版本，有更新会自动下载。
 
 音乐坞是一个本地优先的音乐工作台，macOS、Windows、Linux 都能跑。Windows 另有 **Python + FastAPI + WebView2** 桌面版：后端在本机启动，界面嵌入独立桌面窗口，不会额外打开系统浏览器；数据、曲库和设置保存在本地 SQLite。没有账号体系、云端同步或自建服务器。底层 Web 界面也可以通过浏览器访问，便于开发和调试。
 
@@ -99,10 +99,17 @@ Windows 桌面发行包由 PyInstaller 打包，并使用 WebView2 Runtime 渲�
 | Windows 绿色版 | `MusicDock-*-portable-win64.zip` | 解压后运行，不需要安装 |
 | macOS（M 芯片） | `MusicDock-*-macOS-arm64.pkg` | 打开安装包，按步骤安装到“应用程序” |
 | macOS（Intel） | `MusicDock-*-macOS-x86_64.pkg` | 打开安装包，按步骤安装到“应用程序” |
+| Linux / 国产系统（ARM） | `MusicDock-*-linux-arm64.deb` | 双击安装，或用软件包安装器安装 |
+| Linux / 国产系统（Intel / AMD） | `MusicDock-*-linux-x86_64.deb` | 双击安装，或用软件包安装器安装 |
+| 安卓 / 鸿蒙 4 | `音乐坞.apk` | 下载后在系统提示里确认安装 |
+| 鸿蒙 NEXT | `音乐坞-*-HarmonyOS.hap` | 鸿蒙 NEXT 使用单独安装包，见 [docs/HARMONY.md](docs/HARMONY.md) |
+| iPhone / iPad | `音乐坞-*-iOS.zip` | 需要开发者签名后才能装到手机，见 [docs/IOS.md](docs/IOS.md) |
 
 桌面版依赖 Microsoft Edge WebView2 Runtime。Windows 10/11 通常已具备该运行时；若启动时提示缺失，请安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
 macOS 请使用安装包。安装时系统会要求输入密码，安装程序会完成打开认证。如果安装包本身被系统拦住，右键点安装包 → 打开。不要再解压压缩包后手动拖进“应用程序”。
+
+Linux 和统信、麒麟、深度等国产桌面请下载对应芯片的 `.deb` 安装包。安装时输入密码，装好后在应用菜单里打开“音乐坞”。
 
 自行构建：Windows 见 [docs/WINDOWS.md](docs/WINDOWS.md)；macOS 跑 `./packaging/build_macos.sh`（需要命令行工具里的 `codesign` / `hdiutil`），细节见 [docs/MACOS.md](docs/MACOS.md)。
 

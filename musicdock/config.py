@@ -7,6 +7,7 @@
 - MUSICDOCK_HOST      监听地址，默认 127.0.0.1
 - MUSICDOCK_PORT      监听端口，默认 8765
 - MUSICDOCK_MIRRORS   设为 0 可完全关闭第三方聚合镜像（只走官方公开接口）
+- MUSICDOCK_PUBLIC    设为 1 时作为公开网页版运行：只搜索和试听，不提供共享曲库和下载
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ CACHE_DIR: Path = HOME_DIR / "cache"
 HOST = os.getenv("MUSICDOCK_HOST", "127.0.0.1")
 PORT = int(os.getenv("MUSICDOCK_PORT", "8765"))
 MIRRORS_ENABLED = os.getenv("MUSICDOCK_MIRRORS", "1") not in {"0", "false", "False"}
+PUBLIC = os.getenv("MUSICDOCK_PUBLIC", "0") in {"1", "true", "True"}
 
 # 单次搜索每个音源最多返回多少条；也会被请求参数限制。
 SEARCH_LIMIT = 12

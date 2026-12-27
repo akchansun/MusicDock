@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=音乐坞
+Name[zh_CN]=音乐坞
+Comment=本地音乐搜索、播放与下载
+Comment[zh_CN]=本地音乐搜索、播放与下载
+Exec=/opt/musicdock/MusicDock
+Icon=musicdock
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupNotify=true
+StartupWMClass=音乐坞

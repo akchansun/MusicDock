@@ -46,6 +46,21 @@ def test_serve_accepts_log_file(tmp_path: Path):
     assert str(args.log_file).endswith("musicdock.log")
 
 
+def test_mobile_apps_cannot_open_computer_folders(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("MUSICDOCK_MOBILE", "1")
+    monkeypatch.setenv("MUSICDOCK_IOS", "1")
+    try:
+        platform_utils.reveal_path(tmp_path / "song.mp3")
+        raise AssertionError("手机应用不应打开电脑文件夹")
+    except OSError as exc:
+        assert "手机" in str(exc)
+    try:
+        platform_utils.open_folder(tmp_path)
+        raise AssertionError("手机应用不应打开电脑文件夹")
+    except OSError as exc:
+        assert "手机" in str(exc)
+
+
 def test_remove_file_ignores_missing(tmp_path: Path):
     remove_file(tmp_path / "never-existed.mp3")  # 不存在也算成功
 

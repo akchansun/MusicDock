@@ -49,6 +49,16 @@ def _mark_rate_limited() -> None:
     _cooldown_until = time.time() + _COOLDOWN_SECONDS
 
 
+def normalize_cover_url(url: str) -> str:
+    """酷狗封面地址里常带 {size}，不替换就打不开。"""
+    image = str(url or "").strip().replace("{size}", "240")
+    if image.startswith("//"):
+        image = "https:" + image
+    elif image.startswith("http://"):
+        image = "https://" + image[len("http://") :]
+    return image if image.startswith("https://") else ""
+
+
 def _payload_rate_limited(payload: dict) -> bool:
     error = str(payload.get("error") or "")
     try:
@@ -110,9 +120,7 @@ class KugouSource(MusicSource):
                 qualities = ["320k", "128k"]
             else:
                 qualities = ["128k"]
-            image = str(item.get("Image") or "")
-            if image.startswith("//"):
-                image = "https:" + image
+            image = normalize_cover_url(str(item.get("Image") or item.get("AlbumImage") or ""))
             tracks.append(
                 Track(
                     source=self.key,

@@ -1,4 +1,4 @@
-"""从 Gitee 检查新版本，并下载安装包。"""
+"""从官网检查新版本，官网不可用时再查 Gitee，并下载安装包。"""
 
 from __future__ import annotations
 
@@ -33,7 +33,9 @@ CONTENTS_URL = (
     f"https://gitee.com/api/v5/repos/{GITEE_OWNER}/{GITEE_REPO}/contents/version.json?ref=main"
 )
 LATEST_RELEASE_URL = f"https://gitee.com/api/v5/repos/{GITEE_OWNER}/{GITEE_REPO}/releases/latest"
-ALLOWED_HOSTS = {"gitee.com", "foruda.gitee.com"}
+SITE_VERSION_URL = "https://www.ak129.cn/musicdock/version.json"
+OFFICIAL_SITE = "https://www.ak129.cn/musicdock/"
+ALLOWED_HOSTS = {"gitee.com", "foruda.gitee.com", "www.ak129.cn", "ak129.cn"}
 USER_AGENT = "MusicDock-Update"
 
 
@@ -61,10 +63,16 @@ def is_newer(remote: str, local: str = __version__) -> bool:
 def current_platform() -> str:
     if os.getenv("MUSICDOCK_ANDROID") == "1" or "android" in sys.platform:
         return "android"
+    if os.getenv("MUSICDOCK_IOS") == "1" or sys.platform == "ios":
+        return "ios"
+    if os.getenv("MUSICDOCK_HARMONY") == "1":
+        return "harmony"
     if sys.platform == "darwin":
         return "macos"
     if sys.platform.startswith("win"):
         return "windows"
+    if sys.platform.startswith("linux"):
+        return "linux"
     return "other"
 
 
@@ -73,6 +81,15 @@ def current_macos_arch() -> str:
     if machine in {"arm64", "aarch64"}:
         return "arm64"
     return "x86_64"
+
+
+def current_linux_arch() -> str:
+    machine = platform.machine().lower()
+    if machine in {"arm64", "aarch64"}:
+        return "arm64"
+    if machine in {"x86_64", "amd64"}:
+        return "x86_64"
+    return machine
 
 
 def _client() -> httpx.Client:
@@ -106,6 +123,8 @@ def _manifest_from_release(payload: dict[str, Any]) -> dict[str, Any]:
     macos_url = ""
     macos_arm64_url = ""
     macos_x86_64_url = ""
+    linux_arm64_url = ""
+    linux_x86_64_url = ""
     android_url = ""
     for item in assets:
         name = str(item.get("name") or "")
@@ -117,6 +136,10 @@ def _manifest_from_release(payload: dict[str, Any]) -> dict[str, Any]:
             macos_x86_64_url = url
         elif lower.endswith(".zip") and "macos" in lower:
             macos_url = url
+        elif lower.endswith(".deb") and ("arm64" in lower or "aarch64" in lower):
+            linux_arm64_url = url
+        elif lower.endswith(".deb") and ("x86_64" in lower or "amd64" in lower or "intel" in lower):
+            linux_x86_64_url = url
         elif lower.endswith(".apk"):
             android_url = url
     if not macos_url:
@@ -127,16 +150,28 @@ def _manifest_from_release(payload: dict[str, Any]) -> dict[str, Any]:
         "macos_url": macos_url,
         "macos_arm64_url": macos_arm64_url,
         "macos_x86_64_url": macos_x86_64_url,
+        "linux_arm64_url": linux_arm64_url,
+        "linux_x86_64_url": linux_x86_64_url,
         "android_url": android_url,
         "macos_sha256": "",
         "macos_arm64_sha256": "",
         "macos_x86_64_sha256": "",
+        "linux_arm64_sha256": "",
+        "linux_x86_64_sha256": "",
         "android_sha256": "",
     }
 
 
 def fetch_manifest() -> dict[str, Any]:
     with _client() as client:
+        try:
+            response = client.get(SITE_VERSION_URL)
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, dict) and str(data.get("version") or "").strip():
+                    return data
+        except (httpx.HTTPError, json.JSONDecodeError, ValueError):
+            pass
         try:
             response = client.get(CONTENTS_URL)
             if response.status_code == 200:
@@ -149,7 +184,7 @@ def fetch_manifest() -> dict[str, Any]:
                 return _manifest_from_release(response.json())
         except (httpx.HTTPError, json.JSONDecodeError, ValueError):
             pass
-    raise UpdateError("暂时查不到 Gitee 上的新版本，请检查网络后重试。")
+    raise UpdateError("暂时查不到新版本，请检查网络后重试。")
 
 
 def package_for(manifest: dict[str, Any], platform: str | None = None) -> dict[str, str]:
@@ -172,6 +207,19 @@ def package_for(manifest: dict[str, Any], platform: str | None = None) -> dict[s
             "sha256": sha256,
             "name": f"音乐坞-macOS-{arch}.zip",
         }
+    if kind == "linux":
+        arch = current_linux_arch()
+        return {
+            "url": str(manifest.get(f"linux_{arch}_url") or ""),
+            "sha256": str(manifest.get(f"linux_{arch}_sha256") or ""),
+            "name": f"音乐坞-Linux-{arch}.deb",
+        }
+    if kind == "windows":
+        return {
+            "url": str(manifest.get("windows_url") or ""),
+            "sha256": str(manifest.get("windows_sha256") or ""),
+            "name": "音乐坞-Windows.exe",
+        }
     return {"url": "", "sha256": "", "name": ""}
 
 
@@ -179,7 +227,7 @@ def check_update() -> dict[str, Any]:
     manifest = fetch_manifest()
     remote = str(manifest.get("version") or "").strip()
     if not remote:
-        raise UpdateError("Gitee 上还没有可用的版本号")
+        raise UpdateError("还没有可用的版本号")
     package = package_for(manifest)
     newer = is_newer(remote)
     return {
@@ -189,7 +237,7 @@ def check_update() -> dict[str, Any]:
         "notes": str(manifest.get("notes") or ""),
         "platform": current_platform(),
         "url": package["url"],
-        "can_install": bool(package["url"]) and current_platform() in {"macos", "android"},
+        "can_install": bool(package["url"]) and current_platform() in {"macos", "linux", "android", "windows"},
     }
 
 
@@ -203,7 +251,7 @@ def _sha256(path: Path) -> str:
 
 def download_package(url: str, dest: Path, expected_sha256: str = "") -> Path:
     if not _allowed_url(url):
-        raise UpdateError("更新地址不是音乐坞的 Gitee 发布地址")
+        raise UpdateError("更新地址不是音乐坞的发布地址")
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
     try:
@@ -330,6 +378,50 @@ def apply_macos_update(zip_path: Path) -> dict[str, Any]:
     return {"ok": True, "action": "relaunch", "message": "更新已准备好，音乐坞即将重新打开。"}
 
 
+def apply_linux_update(deb_path: Path) -> dict[str, Any]:
+    installed = Path("/opt/musicdock/MusicDock")
+    if not installed.exists():
+        raise UpdateError("当前不是已安装的 Linux 程序，没法自动替换。请下载安装包后手动打开。")
+    helper = update_dir() / "linux-install.sh"
+    helper.write_text(
+        "#!/bin/sh\n"
+        "set -eu\n"
+        f"kill {os.getpid()} >/dev/null 2>&1 || true\n"
+        "sleep 1\n"
+        "pkexec dpkg -i "
+        + shlex_quote(str(deb_path))
+        + "\n"
+        "nohup /usr/bin/musicdock >/dev/null 2>&1 &\n",
+        encoding="utf-8",
+    )
+    helper.chmod(0o755)
+    subprocess.Popen(
+        ["/bin/sh", str(helper)],
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    _quit_soon()
+    return {"ok": True, "action": "relaunch", "message": "更新已准备好。安装时请输入密码，音乐坞随后会重新打开。"}
+
+
+def shlex_quote(value: str) -> str:
+    return "'" + value.replace("'", "'\"'\"'") + "'"
+
+
+def apply_windows_update(installer: Path) -> dict[str, Any]:
+    if not installer.exists():
+        raise UpdateError("Windows 安装包不存在，没法更新")
+    subprocess.Popen(
+        [str(installer), "/VERYSILENT", "/NORESTART", "/CLOSEAPPLICATIONS"],
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    _quit_soon()
+    return {"ok": True, "action": "relaunch", "message": "更新已准备好，音乐坞即将重新打开。"}
+
+
 def apply_update() -> dict[str, Any]:
     info = check_update()
     if not info["newer"]:
@@ -343,6 +435,10 @@ def apply_update() -> dict[str, Any]:
         zip_path = download_package(package["url"], update_dir() / package["name"], package["sha256"])
         result = apply_macos_update(zip_path)
         return {**info, **result}
+    if platform == "linux":
+        deb_path = download_package(package["url"], update_dir() / package["name"], package["sha256"])
+        result = apply_linux_update(deb_path)
+        return {**info, **result}
     if platform == "android":
         apk_path = download_package(package["url"], update_dir() / package["name"], package["sha256"])
         return {
@@ -352,4 +448,8 @@ def apply_update() -> dict[str, Any]:
             "path": str(apk_path),
             "message": "新版本已下载，请在系统提示里确认安装。",
         }
-    raise UpdateError("这个系统暂时不能自动更新，请到 Gitee 下载安装包。")
+    if platform == "windows":
+        installer = download_package(package["url"], update_dir() / package["name"], package["sha256"])
+        result = apply_windows_update(installer)
+        return {**info, **result}
+    raise UpdateError("这个系统暂时不能自动更新，请到官网下载安装包。")

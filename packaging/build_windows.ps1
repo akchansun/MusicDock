@@ -190,7 +190,7 @@ $WebView2Bootstrapper = Join-Path $PSScriptRoot "WebView2Setup.exe"
 try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Write-Host "Downloading the WebView2 Evergreen Bootstrapper from Microsoft..."
-    Invoke-WebRequest -UseBasicParsing -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124701" -OutFile $WebView2Bootstrapper
+    Invoke-WebRequest -UseBasicParsing -Uri "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $WebView2Bootstrapper
     if (-not (Test-Path $WebView2Bootstrapper) -or (Get-Item $WebView2Bootstrapper).Length -lt 100KB) {
         throw "The downloaded WebView2 Bootstrapper is invalid"
     }

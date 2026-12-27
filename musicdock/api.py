@@ -14,21 +14,29 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.responses import Response as StarletteResponse
 from starlette.types import Scope
 from pydantic import BaseModel, Field
 
 from . import __version__
-from .config import APP_CN, APP_NAME, HOME_DIR, MUSIC_DIR, ensure_dirs
+from .account_sync import (
+    TOKEN_RE,
+    clear_account,
+    cms_account_request,
+    load_account,
+    save_account,
+)
+from .config import APP_CN, APP_NAME, HOME_DIR, MUSIC_DIR, PUBLIC, ensure_dirs
 from .cover import cover_extension, cover_mime, fetch_image
 from .download import DownloadManager
 from .http import make_client
-from .library import Library
+from .library import Library, normalize_playlist_track
 from .lyrics import LyricsService
 from .models import Track
-from .platform_utils import open_folder, remove_file, reveal_path
+from .platform_utils import open_folder, open_official_site, remove_file, reveal_path
+from .update import current_platform
 from .preview import resolve_for_preview
 from .playlist import (
     fetch_playlist,
@@ -38,7 +46,7 @@ from .playlist import (
     search_playlists,
 )
 from .search import SearchService
-from .session_store import SessionStore
+from .session_store import SessionStore, empty_session
 from .tagging import read_cover, read_lyrics
 from .update import UpdateError, apply_update, check_update
 from .textutils import FILENAME_FORMATS, FILENAME_FORMAT_ARTIST_TITLE, sanitize_filename
@@ -135,6 +143,19 @@ class SettingsUpdate(BaseModel):
     mirror_enabled: bool | None = None
     quality_pref: str | None = None
     filename_format: str | None = None
+    listen_download: bool | None = None
+
+
+class MinePlaylistCreate(BaseModel):
+    name: str = ""
+
+
+class MinePlaylistRename(BaseModel):
+    name: str = ""
+
+
+class MinePlaylistTracks(BaseModel):
+    tracks: list[dict[str, Any]] = Field(default_factory=list)
 
 
 @asynccontextmanager
@@ -175,6 +196,78 @@ def create_app() -> FastAPI:
     if WEB_DIR.exists():
         app.mount("/static", NoStoreStaticFiles(directory=WEB_DIR), name="static")
 
+    if PUBLIC:
+        @app.middleware("http")
+        async def public_guard(request: Request, call_next):
+            path = request.url.path
+            method = request.method.upper()
+            blocked = (
+                path.startswith("/api/downloads")
+                or path.startswith("/api/library")
+                or path.startswith("/api/playlists")
+                or path.startswith("/api/account")
+                or path.startswith("/api/update")
+                or path in {"/api/open-folder", "/api/open-site"}
+                or (path == "/api/settings" and method != "GET")
+            )
+            if blocked:
+                return JSONResponse({"detail": "网页版只提供搜索、试听、收藏和自建歌单"}, status_code=403)
+            if path.startswith("/api/session"):
+                # 公开网页不能共用一份播放记录，否则访客会看到别人的搜索和正在播放。
+                return JSONResponse(empty_session())
+            return await call_next(request)
+
+    @app.get("/app-return", include_in_schema=False)
+    async def app_return(port: int = Query(8765, ge=1, le=65535)):
+        """登录完成后，把这台设备的同步凭证交回本机音乐坞。"""
+        html = f"""<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回到音乐坞</title>
+<style>
+body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070908;color:#f6f1e7;font-family:system-ui,sans-serif}}
+main{{max-width:28rem;padding:28px}}
+p{{line-height:1.7;color:#c8c2b6}}
+a{{color:#d89a63}}
+</style></head><body><main>
+<h1>正在回到音乐坞</h1>
+<p id="status">正在确认登录…</p>
+</main>
+<script>
+const port = {port};
+const status = document.getElementById("status");
+async function cms(path, options) {{
+  const response = await fetch("https://cp.ak129.cn" + path, Object.assign({{credentials:"include"}}, options || {{}}));
+  let payload = {{}};
+  try {{ payload = await response.json(); }} catch (e) {{}}
+  return {{response, payload}};
+}}
+(async function () {{
+  try {{
+    const current = await cms("/api/user/current");
+    if (!current.payload || current.payload.code !== 0) {{
+      status.textContent = "还没有登录成功。请回到音乐坞，再点一次登录。";
+      return;
+    }}
+    const csrf = await cms("/api/interact/csrf");
+    const token = csrf.payload && csrf.payload.data ? csrf.payload.data.token : "";
+    const created = await cms("/api/user/music-device-token", {{
+      method: "POST",
+      headers: {{"Content-Type": "application/json", "X-CSRF-TOKEN": token || ""}},
+      body: JSON.stringify({{label: "音乐坞"}})
+    }});
+    const device = created.payload && created.payload.data ? created.payload.data.token : "";
+    if (!device) {{
+      status.textContent = (created.payload && created.payload.msg) || "没有拿到同步凭证，请回到音乐坞重试。";
+      return;
+    }}
+    location.replace("http://127.0.0.1:" + port + "/api/account/claim?token=" + encodeURIComponent(device));
+  }} catch (error) {{
+    status.textContent = "网络不通，请回到音乐坞再试一次。";
+  }}
+}})();
+</script></body></html>"""
+        return HTMLResponse(html, headers=_NO_STORE)
+
     @app.get("/", include_in_schema=False)
     async def index():
         target = WEB_DIR / "index.html"
@@ -194,8 +287,10 @@ def create_app() -> FastAPI:
             "sources": len(BY_KEY),
             "active_jobs": len(manager.snapshot()["active"]),
             "library": library.stats(),
-            "music_dir": str(manager.library.settings().get("save_dir", MUSIC_DIR)),
+            "music_dir": "" if PUBLIC else str(manager.library.settings().get("save_dir", MUSIC_DIR)),
             "mirror_enabled": mirrors.mirror_available(),
+            "platform": current_platform(),
+            "public": PUBLIC,
         }
 
     @app.get("/api/sources")
@@ -266,10 +361,11 @@ def create_app() -> FastAPI:
         if request.query_params.get("probe") == "1":
             client = make_client()
             try:
-                _target, switched_from = await asyncio.wait_for(
+                target, switched_from = await asyncio.wait_for(
                     resolve_for_preview(client, track), timeout=28
                 )
-                return {"ok": True, "from": switched_from}
+                direct = target.url if str(target.url).startswith(("http://", "https://")) else ""
+                return {"ok": True, "from": switched_from, "url": direct}
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=str(exc)) from exc
             finally:
@@ -606,6 +702,14 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=500, detail=f"无法打开文件夹：{exc}") from exc
         return {"ok": True, "path": str(folder)}
 
+    @app.post("/api/open-site")
+    async def open_site():
+        try:
+            open_official_site()
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return {"ok": True, "url": "https://www.ak129.cn/musicdock/"}
+
     @app.get("/api/playlist/browse")
     async def playlist_browse():
         async with make_client() as client:
@@ -686,6 +790,7 @@ def create_app() -> FastAPI:
             "mirror_enabled": mirrors.mirror_available(),
             "quality_pref": values.get("quality_pref", "lossless"),
             "filename_format": values.get("filename_format", FILENAME_FORMAT_ARTIST_TITLE),
+            "listen_download": values.get("listen_download", "0") == "1",
             "music_dir": str(MUSIC_DIR),
             "version": __version__,
         }
@@ -719,6 +824,8 @@ def create_app() -> FastAPI:
             if payload.filename_format not in FILENAME_FORMATS:
                 raise HTTPException(status_code=400, detail="未知的命名格式")
             updates["filename_format"] = payload.filename_format
+        if payload.listen_download is not None:
+            updates["listen_download"] = "1" if payload.listen_download else "0"
         library.save_settings(updates)
         values = library.settings()
         return {
@@ -727,8 +834,151 @@ def create_app() -> FastAPI:
             "mirror_enabled": mirrors.mirror_available(),
             "quality_pref": values.get("quality_pref", "lossless"),
             "filename_format": values.get("filename_format", FILENAME_FORMAT_ARTIST_TITLE),
+            "listen_download": values.get("listen_download", "0") == "1",
             "restart_required": payload.concurrency is not None,
         }
+
+    @app.get("/api/account/claim")
+    async def claim_account(token: str = ""):
+        def fail(message: str, status_code: int) -> HTMLResponse:
+            html = (
+                "<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\">"
+                "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+                "<title>登录没有完成</title></head>"
+                "<body style=\"margin:0;min-height:100vh;display:flex;align-items:center;"
+                "justify-content:center;background:#070908;color:#f6f1e7;font-family:system-ui,sans-serif\">"
+                f"<main style=\"max-width:28rem;padding:28px\"><h1>登录没有完成</h1><p>{message}</p>"
+                "<p><a href=\"/\" style=\"color:#d89a63\">回到音乐坞</a></p></main></body></html>"
+            )
+            return HTMLResponse(html, status_code=status_code, headers=_NO_STORE)
+
+        if not TOKEN_RE.fullmatch(token or ""):
+            return fail("同步凭证无效，请重新登录。", 400)
+        try:
+            status, payload = await cms_account_request("GET", "/api/user/music-device", token)
+        except httpx.HTTPError:
+            return fail("同步服务暂时连不上，请稍后重试。", 502)
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        if status >= 400 or payload.get("code") != 0 or not data:
+            return fail("登录没有完成，请重新登录。", 401)
+        save_account(token, str(data.get("display_name") or ""), int(data.get("user_id") or 0))
+        return RedirectResponse("/?synced=1#favorites", status_code=303)
+
+    @app.get("/api/account/me")
+    async def account_me():
+        account = load_account()
+        if not account:
+            return {"logged_in": False, "user": None}
+        status, payload = await cms_account_request("GET", "/api/user/music-device", account["token"])
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        if status >= 400 or payload.get("code") != 0 or not data:
+            clear_account()
+            return {"logged_in": False, "user": None}
+        save_account(account["token"], str(data.get("display_name") or ""), int(data.get("user_id") or 0))
+        return {
+            "logged_in": True,
+            "user": {
+                "id": int(data.get("user_id") or 0),
+                "display_name": str(data.get("display_name") or "已登录"),
+            },
+        }
+
+    @app.delete("/api/account/session")
+    async def account_logout():
+        account = load_account()
+        if account:
+            try:
+                await cms_account_request("DELETE", "/api/user/music-device", account["token"])
+            except httpx.HTTPError:
+                pass
+        clear_account()
+        return {"logged_in": False}
+
+    @app.get("/api/account/favorites")
+    async def account_favorites_get():
+        return await _account_proxy("GET", "/api/user/music-favorites")
+
+    @app.post("/api/account/favorites")
+    async def account_favorites_post(payload: dict[str, Any]):
+        return await _account_proxy("POST", "/api/user/music-favorites", payload)
+
+    @app.get("/api/account/playlists")
+    async def account_playlists_get():
+        return await _account_proxy("GET", "/api/user/music-playlists")
+
+    @app.post("/api/account/playlists")
+    async def account_playlists_post(payload: dict[str, Any]):
+        return await _account_proxy("POST", "/api/user/music-playlists", payload)
+
+    @app.get("/api/playlists")
+    async def list_mine_playlists(request: Request):
+        library: Library = request.app.state.library
+        return {"items": library.list_playlists()}
+
+    @app.post("/api/playlists")
+    async def create_mine_playlist(request: Request, payload: MinePlaylistCreate):
+        library: Library = request.app.state.library
+        try:
+            return library.create_playlist(payload.name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/playlists/{playlist_id}")
+    async def get_mine_playlist(request: Request, playlist_id: str):
+        library: Library = request.app.state.library
+        item = library.get_playlist(playlist_id)
+        if not item:
+            raise HTTPException(status_code=404, detail="歌单不存在")
+        return item
+
+    @app.patch("/api/playlists/{playlist_id}")
+    async def rename_mine_playlist(request: Request, playlist_id: str, payload: MinePlaylistRename):
+        library: Library = request.app.state.library
+        try:
+            item = library.rename_playlist(playlist_id, payload.name)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not item:
+            raise HTTPException(status_code=404, detail="歌单不存在")
+        return item
+
+    @app.delete("/api/playlists/{playlist_id}")
+    async def delete_mine_playlist(request: Request, playlist_id: str):
+        library: Library = request.app.state.library
+        if not library.delete_playlist(playlist_id):
+            raise HTTPException(status_code=404, detail="歌单不存在")
+        return {"deleted": playlist_id}
+
+    @app.post("/api/playlists/{playlist_id}/tracks")
+    async def add_mine_playlist_tracks(request: Request, playlist_id: str, payload: MinePlaylistTracks):
+        library: Library = request.app.state.library
+        search_service: SearchService = request.app.state.search
+        tracks = []
+        for item in payload.tracks:
+            normalized = normalize_playlist_track(item)
+            if not normalized:
+                continue
+            tracks.append(normalized)
+            resolved = _resolve_item(search_service, normalized)
+            if resolved:
+                search_service.remember([resolved])
+        if not tracks:
+            raise HTTPException(status_code=400, detail="没有可加入的歌曲")
+        try:
+            item = library.add_playlist_tracks(playlist_id, tracks)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not item:
+            raise HTTPException(status_code=404, detail="歌单不存在")
+        return item
+
+    @app.delete("/api/playlists/{playlist_id}/tracks/{uid:path}")
+    async def remove_mine_playlist_track(request: Request, playlist_id: str, uid: str):
+        library: Library = request.app.state.library
+        item = library.remove_playlist_track(playlist_id, uid)
+        if not item:
+            raise HTTPException(status_code=404, detail="歌单不存在")
+        return item
 
     return app
 
@@ -818,6 +1068,24 @@ def _iter_file(path: Path, start: int, end: int):
                 break
             remaining -= len(chunk)
             yield chunk
+
+
+async def _account_proxy(method: str, path: str, body: dict[str, Any] | None = None):
+    account = load_account()
+    if not account:
+        raise HTTPException(status_code=401, detail="请先登录")
+    try:
+        status, payload = await cms_account_request(method, path, account["token"], body)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="同步服务暂时连不上") from exc
+    if status == 401 or payload.get("code") == 401:
+        clear_account()
+        raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
+    if status >= 400 or payload.get("code") not in (0, None):
+        detail = str(payload.get("msg") or "同步失败")
+        raise HTTPException(status_code=502, detail=detail)
+    data = payload.get("data")
+    return data if isinstance(data, dict) else {}
 
 
 app = create_app()

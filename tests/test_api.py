@@ -13,6 +13,7 @@ def test_health_and_sources():
         payload = health.json()
         assert payload["app_cn"] == "音乐坞"
         assert payload["sources"] >= 6
+        assert payload["platform"] in {"macos", "windows", "linux", "android", "ios", "harmony", "other"}
 
         sources = client.get("/api/sources").json()["sources"]
         keys = {item["key"] for item in sources}
